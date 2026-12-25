@@ -1,0 +1,5 @@
+@import "tailwindcss";
+body { background:#040616; color:#fff; font-family:var(--font), sans-serif; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-6 py-2.5 text-sm font-semibold cursor-pointer; }
+.field { @apply rounded-full border border-white/15 bg-[#0b0f24] px-4 py-2 text-sm text-white min-w-0; }
+.panel { @apply rounded-2xl border border-white/10 bg-[#0a0d22] p-4; }

@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum Estado {
+  EN_TRANSMISION
+  FINALIZADO
+}
+model Category {
+  id       Int        @id @default(autoincrement())
+  nombre   String
+  slug     String     @unique
+  parentId Int?
+  parent   Category?  @relation("tree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("tree")
+  enInicio Boolean    @default(false)
+  imagen   String?
+  titles   Title[]
+}
+model Title {
+  id         Int      @id @default(autoincrement())
+  nombre     String
+  anio       Int?
+  pais       String?
+  idioma     String?
+  generos    String[]
+  estado     Estado   @default(FINALIZADO)
+  imagen     String?
+  banner     String?
+  sinopsis   String?
+  destacado  Boolean  @default(false)
+  busqueda   String
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+  @@index([categoryId])
+}
