@@ -50,7 +50,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
       <Heading>{t ? `Editar: ${t.nombre}` : "Nuevo título"}</Heading>
       <form key={t?.id ?? "nuevo"} action={guardarTitulo} className="panel grid items-end gap-3 sm:grid-cols-3">
         {t && <input type="hidden" name="id" value={t.id} />}
-        {input("nombre", "Nombre", t?.nombre, true)}{select(t?.categoryId)}{comunes}{input("sinopsis", "Sinopsis", t?.sinopsis)}
+        {input("nombre", "Nombre", t?.nombre, true)}{select(t?.categoryId)}{comunes}<div className="sm:col-span-3">{area("sinopsis", "Sinopsis", t?.sinopsis ?? "")}</div>
         {file("imagen", "Portada")}{file("banner", "Banner ancho")}<label className="text-sm"><input type="checkbox" name="destacado" defaultChecked={t?.destacado} /> Destacado en el carrusel</label>
         <button className="btn">{t ? "Guardar cambios" : "Crear título"}</button>{t && <Link href="/admin?tab=titulos" className="text-sm">Cancelar</Link>}
       </form>

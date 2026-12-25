@@ -21,7 +21,6 @@ export default function Hero({ slides }: { slides: S[] }) {
       <div className="relative max-w-sm">
         <span className="rounded-full bg-violet-700/70 px-3 py-1 text-xs font-semibold">{s.etiqueta}</span>
         <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">{first} <span className="bg-gradient-to-r from-fuchsia-500 to-sky-400 bg-clip-text text-transparent">{rest.join(" ")}</span></h1>
-        <p className="mt-2 line-clamp-2">{s.sinopsis ?? "Una historia de amor que desafía el destino..."}</p>
         <div className="mt-5 flex gap-3"><Link href="/catalogo" className="btn"><Play className="size-4 fill-white" />Ver Catálogo</Link><Link href={`/catalogo?q=${encodeURIComponent(s.nombre)}`} aria-label="Información" className="field"><Info className="size-5" /></Link></div>
       </div>
       {n > 1 && <div className="absolute bottom-4 right-3 flex items-center gap-2">
