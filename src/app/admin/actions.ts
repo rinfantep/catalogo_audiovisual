@@ -48,3 +48,9 @@ export async function editarCategoria(f: FormData) {
   await db.category.update({ where: { id: Number(f.get("id")) }, data: { enInicio: f.has("enInicio"), ...(imagen && { imagen }) } });
   revalidatePath("/", "layout");
 }
+export async function borrarCategoria(f: FormData) {
+  await guard();
+  // solo borra si está vacía: sin subcategorías ni títulos
+  await db.category.deleteMany({ where: { id: Number(f.get("id")), children: { none: {} }, titles: { none: {} } } });
+  revalidatePath("/", "layout");
+}

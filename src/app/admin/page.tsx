@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import { path } from "@/lib/util";
 import { Heading } from "@/components/ui";
-import { crearCategoria, crearTitulo, borrarTitulo, editarCategoria } from "./actions";
+import { crearCategoria, crearTitulo, borrarTitulo, editarCategoria, borrarCategoria } from "./actions";
 export default async function Admin() {
-  const cats = await db.category.findMany();
+  const cats = await db.category.findMany({ include: { _count: { select: { children: true, titles: true } } } });
   const titles = await db.title.findMany({ orderBy: { id: "desc" }, take: 50 });
   const opts = cats.map((c) => <option key={c.id} value={c.id}>{path(cats, c.id).join(" › ")}</option>);
   const input = (name: string, ph: string, required = false) => <input name={name} placeholder={ph} aria-label={ph} required={required} className="field" />;
@@ -25,6 +25,9 @@ export default async function Admin() {
         {file("imagen", "Nueva foto")}
         <label><input type="checkbox" name="enInicio" defaultChecked={c.enInicio} /> Fila en inicio</label>
         <button className="btn">Guardar</button>
+        {c._count.children + c._count.titles === 0
+          ? <button formAction={borrarCategoria} className="text-sm text-red-400">Borrar</button>
+          : <span className="text-xs text-white/50">Tiene contenido</span>}
       </form>
     </li>)}</ul>
     <Heading>Nuevo título</Heading>
