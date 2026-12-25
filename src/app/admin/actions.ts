@@ -42,3 +42,9 @@ export async function borrarTitulo(f: FormData) {
   await db.title.delete({ where: { id: Number(f.get("id")) } });
   revalidatePath("/", "layout");
 }
+export async function editarCategoria(f: FormData) {
+  await guard();
+  const imagen = await upload(f.get("imagen"));
+  await db.category.update({ where: { id: Number(f.get("id")) }, data: { enInicio: f.has("enInicio"), ...(imagen && { imagen }) } });
+  revalidatePath("/", "layout");
+}

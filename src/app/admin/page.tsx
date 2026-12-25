@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { path } from "@/lib/util";
 import { Heading } from "@/components/ui";
-import { crearCategoria, crearTitulo, borrarTitulo } from "./actions";
+import { crearCategoria, crearTitulo, borrarTitulo, editarCategoria } from "./actions";
 export default async function Admin() {
   const cats = await db.category.findMany();
   const titles = await db.title.findMany({ orderBy: { id: "desc" }, take: 50 });
@@ -16,6 +16,17 @@ export default async function Admin() {
       {file("imagen", "Foto")}<label><input type="checkbox" name="enInicio" /> Fila en inicio</label>
       <button className="btn">Crear categoría</button>
     </form>
+    <Heading>Editar categorías</Heading>
+    <ul className="space-y-2">{cats.map((c) => <li key={c.id}>
+      <form action={editarCategoria} className="panel flex flex-wrap items-center gap-3">
+        <input type="hidden" name="id" value={c.id} />
+        {c.imagen ? <img src={c.imagen} alt="" className="h-12 w-20 rounded object-cover" /> : <span className="grid h-12 w-20 place-items-center rounded bg-white/10 text-xs">Sin foto</span>}
+        <b className="min-w-40">{path(cats, c.id).join(" › ")}</b>
+        {file("imagen", "Nueva foto")}
+        <label><input type="checkbox" name="enInicio" defaultChecked={c.enInicio} /> Fila en inicio</label>
+        <button className="btn">Guardar</button>
+      </form>
+    </li>)}</ul>
     <Heading>Nuevo título</Heading>
     <form action={crearTitulo} className="panel flex flex-wrap gap-3">
       {input("nombre", "Nombre", true)}
