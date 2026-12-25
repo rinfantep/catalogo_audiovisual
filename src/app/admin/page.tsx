@@ -1,45 +1,62 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
-import { path } from "@/lib/util";
+import { norm, path } from "@/lib/util";
 import { Heading } from "@/components/ui";
-import { crearCategoria, crearTitulo, borrarTitulo, editarCategoria, borrarCategoria } from "./actions";
-export default async function Admin() {
-  const cats = await db.category.findMany({ include: { _count: { select: { children: true, titles: true } } } });
-  const titles = await db.title.findMany({ orderBy: { id: "desc" }, take: 50 });
-  const opts = cats.map((c) => <option key={c.id} value={c.id}>{path(cats, c.id).join(" › ")}</option>);
-  const input = (name: string, ph: string, required = false) => <input name={name} placeholder={ph} aria-label={ph} required={required} className="field" />;
-  const file = (name: string, label: string) => <label className="text-xs">{label} <input type="file" name={name} accept="image/jpeg,image/png,image/webp" /></label>;
+import { guardarCategoria, guardarTitulo, borrarCategoria, borrarTitulo } from "./actions";
+import { Borrar, Lote } from "./client";
+const input = (name: string, label: string, value?: string | number | null, required = false) =>
+  <label className="grid gap-1 text-xs text-white/70">{label}<input name={name} defaultValue={value ?? ""} required={required} className="field" /></label>;
+const file = (name: string, label: string) =>
+  <label className="grid gap-1 text-xs text-white/70">{label}<input type="file" name={name} accept="image/jpeg,image/png,image/webp" className="field file:mr-2 file:rounded-full file:border-0 file:bg-violet-600 file:px-3 file:text-white" /></label>;
+const thumb = (src: string | null) => src ? <img src={src} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="grid h-14 w-14 place-items-center rounded-lg bg-white/10">🎬</span>;
+export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const { tab = "resumen", edit, q = "" } = await searchParams;
+  const cats = await db.category.findMany({ orderBy: { id: "asc" }, include: { _count: { select: { children: true, titles: true } } } });
+  const opts = cats.map((c) => [c.id, path(cats, c.id).join(" › ")] as const).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => <option key={id} value={id}>{n}</option>);
+  const t = edit ? await db.title.findUnique({ where: { id: Number(edit) } }) : null;
+  const titles = await db.title.findMany({ where: { busqueda: { contains: norm(q) } }, orderBy: { id: "desc" }, take: 60 });
+  const stats = [["Categorías", cats.length], ["Títulos", await db.title.count()], ["En transmisión", await db.title.count({ where: { estado: "EN_TRANSMISION" } })], ["Sin foto", await db.title.count({ where: { imagen: null } })]];
+  const select = (value?: number) => <label className="grid gap-1 text-xs text-white/70">Categoría<select name="categoryId" required defaultValue={value ?? ""} className="field"><option value="">Elige una</option>{opts}</select></label>;
+  const comunes = <>
+    {input("anio", "Año", t?.anio)}{input("pais", "País", t?.pais)}{input("idioma", "Idioma", t?.idioma)}{input("generos", "Géneros (separados por coma)", t?.generos.join(", "))}
+    <label className="grid gap-1 text-xs text-white/70">Estado<select name="estado" defaultValue={t?.estado ?? "FINALIZADO"} className="field"><option value="FINALIZADO">Finalizado</option><option value="EN_TRANSMISION">En transmisión</option></select></label>
+  </>;
   return (<>
-    <Heading>Nueva categoría</Heading>
-    <form action={crearCategoria} className="panel flex flex-wrap gap-3">
-      {input("nombre", "Nombre", true)}
-      <select name="parentId" className="field"><option value="">Categoría principal</option>{opts}</select>
-      {file("imagen", "Foto")}<label><input type="checkbox" name="enInicio" /> Fila en inicio</label>
-      <button className="btn">Crear categoría</button>
-    </form>
-    <Heading>Editar categorías</Heading>
-    <ul className="space-y-2">{cats.map((c) => <li key={c.id}>
-      <form action={editarCategoria} className="panel flex flex-wrap items-center gap-3">
-        <input type="hidden" name="id" value={c.id} />
-        {c.imagen ? <img src={c.imagen} alt="" className="h-12 w-20 rounded object-cover" /> : <span className="grid h-12 w-20 place-items-center rounded bg-white/10 text-xs">Sin foto</span>}
-        <b className="min-w-40">{path(cats, c.id).join(" › ")}</b>
-        {file("imagen", "Nueva foto")}
-        <label><input type="checkbox" name="enInicio" defaultChecked={c.enInicio} /> Fila en inicio</label>
-        <button className="btn">Guardar</button>
-        {c._count.children + c._count.titles === 0
-          ? <button formAction={borrarCategoria} className="text-sm text-red-400">Borrar</button>
-          : <span className="text-xs text-white/50">Tiene contenido</span>}
+    <div className="panel flex flex-wrap items-center gap-2 bg-gradient-to-r from-violet-950 to-[#0a0d22]">
+      <h1 className="mr-auto text-xl font-bold">Panel de administración</h1>
+      {[["resumen", "Resumen"], ["categorias", "Categorías"], ["titulos", "Títulos"], ["lote", "Subir varios"]].map(([k, n]) => <Link key={k} href={`/admin?tab=${k}`} className={tab === k ? "btn" : "field"}>{n}</Link>)}
+    </div>
+    {tab === "resumen" && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{stats.map(([n, v]) => <div key={n} className="panel"><p className="text-4xl font-extrabold text-violet-400">{v}</p><p className="text-sm">{n}</p></div>)}</div>}
+    {tab === "categorias" && <>
+      <Heading>Nueva categoría</Heading>
+      <form action={guardarCategoria} className="panel grid items-end gap-3 sm:grid-cols-3">
+        {input("nombre", "Nombre", "", true)}
+        <label className="grid gap-1 text-xs text-white/70">Dentro de<select name="parentId" className="field"><option value="">Es principal</option>{opts}</select></label>
+        {file("imagen", "Foto")}<label className="text-sm"><input type="checkbox" name="enInicio" /> Fila en inicio</label><button className="btn">Crear categoría</button>
       </form>
-    </li>)}</ul>
-    <Heading>Nuevo título</Heading>
-    <form action={crearTitulo} className="panel flex flex-wrap gap-3">
-      {input("nombre", "Nombre", true)}
-      <select name="categoryId" required className="field"><option value="">Categoría</option>{opts}</select>
-      {input("anio", "Año")}{input("pais", "País")}{input("idioma", "Idioma")}{input("generos", "Géneros (separados por coma)")}{input("sinopsis", "Sinopsis")}
-      <select name="estado" className="field"><option value="FINALIZADO">Finalizado</option><option value="EN_TRANSMISION">En transmisión</option></select>
-      {file("imagen", "Portada")}{file("banner", "Banner ancho")}<label><input type="checkbox" name="destacado" /> Destacado</label>
-      <button className="btn">Crear título</button>
-    </form>
-    <Heading>Últimos títulos</Heading>
-    <ul>{titles.map((t) => <li key={t.id} className="flex justify-between border-b border-white/10 py-2">{t.nombre}<form action={borrarTitulo}><input type="hidden" name="id" value={t.id} /><button className="text-sm text-red-400">Borrar</button></form></li>)}</ul>
+      <Heading>Tus categorías</Heading>
+      <div className="grid gap-3 xl:grid-cols-2">{cats.map((c) => <form key={`${c.id}${c.nombre}${c.enInicio}`} action={guardarCategoria} className="panel grid gap-3">
+        <input type="hidden" name="id" value={c.id} />
+        <div className="flex items-center gap-3">{thumb(c.imagen)}<p className="text-sm font-semibold">{path(cats, c.id).join(" › ")}<span className="block text-xs font-normal text-white/50">{c._count.titles} títulos, {c._count.children} subcategorías</span></p></div>
+        {input("nombre", "Nombre", c.nombre, true)}{file("imagen", "Cambiar foto")}
+        <div className="flex items-center justify-between gap-3"><label className="text-sm"><input type="checkbox" name="enInicio" defaultChecked={c.enInicio} /> Fila en inicio</label>
+          {c._count.titles + c._count.children === 0 && <Borrar action={borrarCategoria} />}<button className="btn">Guardar</button></div>
+      </form>)}</div>
+    </>}
+    {tab === "titulos" && <>
+      <Heading>{t ? `Editar: ${t.nombre}` : "Nuevo título"}</Heading>
+      <form key={t?.id ?? "nuevo"} action={guardarTitulo} className="panel grid items-end gap-3 sm:grid-cols-3">
+        {t && <input type="hidden" name="id" value={t.id} />}
+        {input("nombre", "Nombre", t?.nombre, true)}{select(t?.categoryId)}{comunes}{input("sinopsis", "Sinopsis", t?.sinopsis)}
+        {file("imagen", "Portada")}{file("banner", "Banner ancho")}<label className="text-sm"><input type="checkbox" name="destacado" defaultChecked={t?.destacado} /> Destacado en el carrusel</label>
+        <button className="btn">{t ? "Guardar cambios" : "Crear título"}</button>{t && <Link href="/admin?tab=titulos" className="text-sm">Cancelar</Link>}
+      </form>
+      <form className="flex gap-2"><input type="hidden" name="tab" value="titulos" /><input name="q" defaultValue={q} placeholder="Buscar título..." className="field flex-1" /><button className="btn">Buscar</button></form>
+      <div className="grid gap-2 xl:grid-cols-2">{titles.map((x) => <form key={x.id} className="panel flex items-center gap-3 p-2">
+        <input type="hidden" name="id" value={x.id} />{thumb(x.imagen)}<p className="mr-auto text-sm">{x.nombre}<span className="block text-xs text-white/50">{path(cats, x.categoryId).join(" › ")}</span></p>
+        <Link href={`/admin?tab=titulos&edit=${x.id}`} className="text-sm text-violet-400">Editar</Link><Borrar action={borrarTitulo} />
+      </form>)}</div>
+    </>}
+    {tab === "lote" && <><Heading>Subir varios a la vez</Heading><p className="text-sm text-white/70">El nombre de cada archivo será el nombre del título. Los demás datos se aplican a todos.</p><Lote>{select()}{comunes}</Lote></>}
   </>);
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Fila from "@/components/Fila";
 import Hero from "@/components/Hero";
 import { Filtros, Heading, Poster } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -8,7 +9,7 @@ export default async function Page() {
   const cats = await db.category.findMany({ orderBy: { id: "asc" } });
   const hero = await db.title.findMany({ where: { destacado: true }, take: 5, orderBy: { id: "desc" } });
   const rows = await Promise.all(cats.filter((c) => c.enInicio).reverse().map(async (c) => ({
-    c, items: await db.title.findMany({ where: { categoryId: { in: branch(cats, c.id) } }, take: 6, orderBy: { id: "desc" } }),
+    c, items: await db.title.findMany({ where: { categoryId: { in: branch(cats, c.id) } }, take: 18, orderBy: { id: "desc" } }),
   })));
   return (<>
     <Hero slides={hero.map((t) => ({ id: t.id, nombre: t.nombre, sinopsis: t.sinopsis, img: t.banner ?? t.imagen, etiqueta: path(cats, t.categoryId).join(" ") }))} />
@@ -22,7 +23,7 @@ export default async function Page() {
     <Filtros cats={cats} />
     {rows.map(({ c, items }) => <section key={c.id} className="space-y-3">
       <div className="flex justify-between"><Heading>{c.parentId ? path(cats, c.id).join(" ") : `${c.nombre} Populares`}</Heading><Link href={`/catalogo?cat=${c.id}`} className="text-xs text-violet-400">Ver más →</Link></div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{items.map((t) => <Poster key={t.id} t={t} />)}</div>
+      <Fila>{items.map((t) => <Poster key={t.id} t={t} />)}</Fila>
     </section>)}
     <section className="panel flex flex-wrap items-center gap-5 bg-gradient-to-r from-cyan-900 via-[#0a0d40] to-violet-950 px-7">
       <span className="text-4xl">👑</span><div><b className="text-xl">Explora, descubre y disfruta</b><p className="text-sm">El mejor contenido audiovisual, siempre a tu alcance.</p></div>

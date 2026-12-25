@@ -2,11 +2,11 @@ import "./globals.css";
 import Link from "next/link";
 import { negocio } from "@/lib/negocio";
 import { Inter } from "next/font/google";
-import { Play, Home, LayoutGrid, Clock, Info, Search, User, Send } from "lucide-react";
+import { Play, Home, LayoutGrid, Clock, Heart, Info, Search, User, Send } from "lucide-react";
 const font = Inter({ subsets: ["latin"], variable: "--font" });
 export const dynamic = "force-dynamic";
 export const metadata = { title: `${negocio.nombre} | Tu mundo audiovisual` };
-const nav = [["Inicio", "/", Home], ["Categorías", "/catalogo", LayoutGrid], ["Recientes", "/catalogo", Clock], ["Acerca de", "/acerca", Info]] as const;
+const nav = [["Inicio", "/", Home], ["Categorías", "/catalogo", LayoutGrid], ["Favoritos", "/favoritos", Heart], ["Recientes", "/catalogo", Clock], ["Acerca de", "/acerca", Info]] as const;
 const Logo = () => <><Play className="size-10 fill-violet-600 text-fuchsia-500" /><b className="text-lg">{negocio.nombre}</b></>;
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
