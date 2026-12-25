@@ -15,8 +15,8 @@ export default function Hero({ slides }: { slides: S[] }) {
   if (!s) return null;
   const [first, ...rest] = s.nombre.split(" ");
   return (
-    <section className="relative flex min-h-72 items-center sm:aspect-[8/3] overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-r from-[#12072e] to-[#5b2a5e] px-6 sm:px-11">
-      {s.img && <img src={s.img} alt="" className="absolute right-0 h-full w-full object-cover object-[center_20%]" />}
+    <section className="relative flex h-72 items-center overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-r from-[#12072e] to-[#5b2a5e] px-6 sm:px-11">
+      {s.img && <img src={s.img} alt="" className="absolute right-0 h-full w-full object-cover object-top sm:w-3/4" />}
       <div className="absolute inset-0 bg-gradient-to-r from-[#0b0620] via-[#0b0620]/60 to-transparent" />
       <div className="relative max-w-sm">
         <span className="rounded-full bg-violet-700/70 px-3 py-1 text-xs font-semibold">{s.etiqueta}</span>
