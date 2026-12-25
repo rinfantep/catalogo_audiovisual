@@ -1,7 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { mkdir, writeFile } from "node:fs/promises";
+import { put } from "@vercel/blob";
 import { db } from "@/lib/db";
 import { isAdmin } from "@/lib/auth";
 import { norm, path } from "@/lib/util";
@@ -12,9 +12,8 @@ async function upload(file: FormDataEntryValue | null) {
   const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[file.type];
   if (!ext) throw new Error("Solo JPG, PNG o WebP");
   const name = `${crypto.randomUUID()}.${ext}`;
-  await mkdir("uploads", { recursive: true });
-  await writeFile(`uploads/${name}`, Buffer.from(await file.arrayBuffer()));
-  return `/img/${name}`;
+  const blob = await put(name, file, { access: "public", contentType: file.type });
+  return blob.url;
 }
 export async function crearCategoria(f: FormData) {
   await guard();
