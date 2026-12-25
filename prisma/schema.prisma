@@ -38,3 +38,12 @@ model Title {
   createdAt  DateTime @default(now())
   @@index([categoryId])
 }
+model Negocio {
+  id          Int    @id @default(1)
+  nombre      String @default("COPIMAX")
+  direccion   String @default("")
+  telefono    String @default("")
+  horario     String @default("")
+  descripcion String @default("Copia de películas, series, novelas, shows, música y videos musicales.")
+  extra       String @default("")
+}

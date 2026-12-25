@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { getNegocio } from "@/lib/info";
 import { db } from "@/lib/db";
 import { norm, path } from "@/lib/util";
 import { Heading } from "@/components/ui";
-import { guardarCategoria, guardarTitulo, borrarCategoria, borrarTitulo } from "./actions";
+import { guardarCategoria, guardarTitulo, borrarCategoria, borrarTitulo, guardarNegocio } from "./actions";
 import { Borrar, Lote } from "./client";
 const input = (name: string, label: string, value?: string | number | null, required = false) =>
   <label className="grid gap-1 text-xs text-white/70">{label}<input name={name} defaultValue={value ?? ""} required={required} className="field" /></label>;
@@ -21,10 +22,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
     {input("anio", "Año", t?.anio)}{input("pais", "País", t?.pais)}{input("idioma", "Idioma", t?.idioma)}{input("generos", "Géneros (separados por coma)", t?.generos.join(", "))}
     <label className="grid gap-1 text-xs text-white/70">Estado<select name="estado" defaultValue={t?.estado ?? "FINALIZADO"} className="field"><option value="FINALIZADO">Finalizado</option><option value="EN_TRANSMISION">En transmisión</option></select></label>
   </>;
+  const neg = await getNegocio();
+  const area = (name: string, label: string, value: string) => <label className="grid gap-1 text-xs text-white/70">{label}<textarea name={name} defaultValue={value} rows={4} className="field !rounded-2xl" /></label>;
   return (<>
     <div className="panel flex flex-wrap items-center gap-2 bg-gradient-to-r from-violet-950 to-[#0a0d22]">
       <h1 className="mr-auto text-xl font-bold">Panel de administración</h1>
-      {[["resumen", "Resumen"], ["categorias", "Categorías"], ["titulos", "Títulos"], ["lote", "Subir varios"]].map(([k, n]) => <Link key={k} href={`/admin?tab=${k}`} className={tab === k ? "btn" : "field"}>{n}</Link>)}
+      {[["resumen", "Resumen"], ["categorias", "Categorías"], ["titulos", "Títulos"], ["lote", "Subir varios"], ["negocio", "Mi negocio"]].map(([k, n]) => <Link key={k} href={`/admin?tab=${k}`} className={tab === k ? "btn" : "field"}>{n}</Link>)}
     </div>
     {tab === "resumen" && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{stats.map(([n, v]) => <div key={n} className="panel"><p className="text-4xl font-extrabold text-violet-400">{v}</p><p className="text-sm">{n}</p></div>)}</div>}
     {tab === "categorias" && <>
@@ -57,6 +60,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         <Link href={`/admin?tab=titulos&edit=${x.id}`} className="text-sm text-violet-400">Editar</Link><Borrar action={borrarTitulo} />
       </form>)}</div>
     </>}
+    {tab === "negocio" && <><Heading>Datos del negocio y Acerca de</Heading>
+      <form key={JSON.stringify(neg)} action={guardarNegocio} className="panel grid max-w-2xl gap-3">
+        {input("nombre", "Nombre", neg.nombre, true)}{input("direccion", "Dirección", neg.direccion)}{input("telefono", "WhatsApp (con código de país)", neg.telefono)}{input("horario", "Horario", neg.horario)}
+        {area("descripcion", "Sobre el negocio", neg.descripcion)}{area("extra", "Información adicional (precios, ofertas, cómo pedir)", neg.extra)}
+        <button className="btn justify-self-start">Guardar</button>
+      </form></>}
     {tab === "lote" && <><Heading>Subir varios a la vez</Heading><p className="text-sm text-white/70">El nombre de cada archivo será el nombre del título. Los demás datos se aplican a todos.</p><Lote>{select()}{comunes}</Lote></>}
   </>);
 }

@@ -68,3 +68,9 @@ export async function borrarTitulo(f: FormData) {
   await drop(t.imagen, t.banner);
   revalidatePath("/", "layout");
 }
+export async function guardarNegocio(f: FormData) {
+  await guard();
+  const data = { nombre: str(f, "nombre"), direccion: str(f, "direccion"), telefono: str(f, "telefono"), horario: str(f, "horario"), descripcion: str(f, "descripcion"), extra: str(f, "extra") };
+  await db.negocio.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
+  revalidatePath("/", "layout");
+}
