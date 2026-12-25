@@ -2,14 +2,14 @@ import "./globals.css";
 import Link from "next/link";
 import { getNegocio } from "@/lib/info";
 import Nav from "@/components/Nav";
+import Footer from "@/components/Footer";
 import { Inter } from "next/font/google";
-import { Play, Search, User, Send } from "lucide-react";
+import { Play, Search, User } from "lucide-react";
 const font = Inter({ subsets: ["latin"], variable: "--font" });
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   return { title: `${(await getNegocio()).nombre} | Tu mundo audiovisual` };
 }
-const pie = [["Inicio", "/"], ["Categorías", "/categorias"], ["Favoritos", "/favoritos"], ["Acerca de", "/acerca"]];
 const Logo = ({ nombre }: { nombre: string }) => <><Play className="size-10 fill-violet-600 text-fuchsia-500" /><b className="text-lg">{nombre}</b></>;
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const negocio = await getNegocio();
@@ -30,12 +30,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           <main className="space-y-5">{children}</main>
         </div>
       </div>
-      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 px-6 py-4 text-xs">
-        <span className="flex items-center gap-2"><Logo nombre={negocio.nombre} /></span>
-        <nav className="flex gap-6">{pie.map(([t, h]) => <Link key={h} href={h}>{t}</Link>)}</nav>
-        <address className="not-italic">{negocio.direccion && `📍 ${negocio.direccion}`}</address>
-        <span className="flex items-center gap-3"><Send className="size-5" /> Tu catálogo, tu mundo 💜</span>
-      </footer>
+      <Footer />
     </body></html>
   );
 }
