@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { guardarTitulo } from "./actions";
+import { useActionState, useState } from "react";
+import { guardarTitulo, importarJson } from "./actions";
 export const Borrar = ({ action }: { action: (f: FormData) => Promise<void> }) =>
   <button formAction={action} formNoValidate onClick={(e) => { if (!confirm("¿Borrar? No se puede deshacer.")) e.preventDefault(); }} className="cursor-pointer text-sm text-red-400">Borrar</button>;
 async function reducir(file: File) {
@@ -26,14 +26,23 @@ export function Lote({ children }: { children: React.ReactNode }) {
         base.forEach((v, k) => { if (k !== "fotos") f.append(k, v); });
         f.set("nombre", file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
         f.set("imagen", await reducir(file));
+        f.set("porNombre", "1");
         await guardarTitulo(f);
       } catch { fallos.push(file.name); }
     }
-    setMsg(fallos.length ? `No se subieron: ${fallos.join(", ")}` : `${files.length} títulos creados`);
+    setMsg(fallos.length ? `No se subieron: ${fallos.join(", ")}` : `${files.length} fotos subidas`);
     setBusy(false); form.reset();
   }
   return <form onSubmit={subir} className="panel grid gap-3 sm:grid-cols-3">{children}
     <input type="file" name="fotos" multiple required accept="image/*" className="field sm:col-span-3" />
     <button disabled={busy} className="btn disabled:opacity-50">Subir fotos</button><p role="status" className="self-center text-sm sm:col-span-2">{msg}</p>
+  </form>;
+}
+export function Importar() {
+  const [msg, action, busy] = useActionState(importarJson, "");
+  return <form action={action} className="panel grid max-w-2xl gap-3">
+    <input type="file" name="json" accept=".json,application/json" required className="field" />
+    <button disabled={busy} className="btn disabled:opacity-50">{busy ? "Importando..." : "Importar JSON"}</button>
+    <p role="status" className="text-sm">{msg}</p>
   </form>;
 }

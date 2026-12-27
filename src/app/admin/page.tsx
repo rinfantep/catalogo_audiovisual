@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { norm, path } from "@/lib/util";
 import { Heading } from "@/components/ui";
 import { guardarCategoria, guardarTitulo, borrarCategoria, borrarTitulo, guardarNegocio } from "./actions";
-import { Borrar, Lote } from "./client";
+import { Borrar, Lote, Importar } from "./client";
 const input = (name: string, label: string, value?: string | number | null, required = false) =>
   <label className="grid gap-1 text-xs text-white/70">{label}<input name={name} defaultValue={value ?? ""} required={required} className="field" /></label>;
 const file = (name: string, label: string) =>
@@ -27,7 +27,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   return (<>
     <div className="panel flex flex-wrap items-center gap-2 bg-gradient-to-r from-violet-950 to-[#0a0d22]">
       <h1 className="mr-auto text-xl font-bold">Panel de administración</h1>
-      {[["resumen", "Resumen"], ["categorias", "Categorías"], ["titulos", "Títulos"], ["lote", "Subir varios"], ["negocio", "Mi negocio"]].map(([k, n]) => <Link key={k} href={`/admin?tab=${k}`} className={tab === k ? "btn" : "field"}>{n}</Link>)}
+      {[["resumen", "Resumen"], ["categorias", "Categorías"], ["titulos", "Títulos"], ["lote", "Subir varios"], ["negocio", "Mi negocio"], ["importar", "Importar JSON"]].map(([k, n]) => <Link key={k} href={`/admin?tab=${k}`} className={tab === k ? "btn" : "field"}>{n}</Link>)}
     </div>
     {tab === "resumen" && <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{stats.map(([n, v]) => <div key={n} className="panel"><p className="text-4xl font-extrabold text-violet-400">{v}</p><p className="text-sm">{n}</p></div>)}</div>}
     {tab === "categorias" && <>
@@ -66,6 +66,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         {area("descripcion", "Sobre el negocio", neg.descripcion)}{area("extra", "Información adicional (precios, ofertas, cómo pedir)", neg.extra)}
         <button className="btn justify-self-start">Guardar</button>
       </form></>}
-    {tab === "lote" && <><Heading>Subir varios a la vez</Heading><p className="text-sm text-white/70">El nombre de cada archivo será el nombre del título. Los demás datos se aplican a todos.</p><Lote>{select()}{comunes}</Lote></>}
+    {tab === "importar" && <><Heading>Importar catálogo</Heading><Importar /></>}
+    {tab === "lote" && <><Heading>Subir varios a la vez</Heading><p className="text-sm text-white/70">Si ya existe un título sin foto con el nombre del archivo, se le pone la foto. Si no, se crea con los datos de abajo.</p><Lote>{select()}{comunes}</Lote></>}
   </>);
 }
