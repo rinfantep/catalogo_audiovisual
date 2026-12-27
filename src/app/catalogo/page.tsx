@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       anio: Number(v.anio) || undefined,
       estado: v.estado === "EN_TRANSMISION" || v.estado === "FINALIZADO" ? v.estado : undefined,
     },
-    orderBy: { id: "desc" }, skip: (n - 1) * 60, take: 61,
+    orderBy: { id: "desc" }, skip: (n - 1) * 60, take: 61, include: { category: { include: { parent: true } } },
   });
   const items = found.slice(0, 60);
   const link = (p: number) => `/catalogo?${new URLSearchParams({ ...v, p: String(p) })}`;

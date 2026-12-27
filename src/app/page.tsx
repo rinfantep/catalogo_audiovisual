@@ -9,7 +9,7 @@ export default async function Page() {
   const cats = await db.category.findMany({ orderBy: { id: "asc" } });
   const hero = await db.title.findMany({ where: { destacado: true }, take: 5, orderBy: { id: "desc" } });
   const rows = await Promise.all(cats.filter((c) => c.enInicio).reverse().map(async (c) => ({
-    c, items: await db.title.findMany({ where: { categoryId: { in: branch(cats, c.id) } }, take: 18, orderBy: { id: "desc" } }),
+    c, items: await db.title.findMany({ where: { categoryId: { in: branch(cats, c.id) } }, take: 18, include: { category: { include: { parent: true } } }, orderBy: { id: "desc" } }),
   })));
   return (<>
     <Hero slides={hero.map((t) => ({ id: t.id, nombre: t.nombre, sinopsis: t.sinopsis, img: t.banner ?? t.imagen, etiqueta: path(cats, t.categoryId).join(" ") }))} />
