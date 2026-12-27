@@ -115,7 +115,7 @@ export async function importarJson(_: string, f: FormData) {
         nombre, categoryId, clave, pais: pais ?? old?.pais ?? null, idioma: old?.idioma ?? null,
         anio: j.anio ?? old?.anio ?? null, sinopsis: j.sinopsis || old?.sinopsis || null,
         generos: generos.length ? generos : old?.generos ?? [], temas: temas.length ? temas : old?.temas ?? [],
-        estado: j.estado === "EN_TRANSMISION" ? "EN_TRANSMISION" as const : old?.estado ?? "FINALIZADO" as const,
+        estado: j.estado === "EN_TRANSMISION" || j.estado === "FINALIZADO" ? j.estado : old?.estado ?? (f.get("estado") === "EN_TRANSMISION" ? "EN_TRANSMISION" as const : "FINALIZADO" as const),
       };
       const data = { ...t, busqueda: await indice(t) };
       if (old) { await db.title.update({ where: { id: old.id }, data }); actualizados++; }
@@ -124,4 +124,11 @@ export async function importarJson(_: string, f: FormData) {
   }
   revalidatePath("/", "layout");
   return `${nuevos} nuevos, ${actualizados} actualizados.${fallos.length ? ` Fallaron: ${fallos.join(", ")}` : ""}`;
+}
+export async function cambiarEstado(f: FormData) {
+  await guard();
+  const t = await db.title.findUniqueOrThrow({ where: { id: Number(f.get("id")) } });
+  const estado = t.estado === "FINALIZADO" ? "EN_TRANSMISION" as const : "FINALIZADO" as const;
+  await db.title.update({ where: { id: t.id }, data: { estado, busqueda: await indice({ ...t, estado }) } });
+  revalidatePath("/", "layout");
 }

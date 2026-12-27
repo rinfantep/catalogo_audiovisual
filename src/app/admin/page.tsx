@@ -3,7 +3,7 @@ import { getNegocio } from "@/lib/info";
 import { db } from "@/lib/db";
 import { norm, path } from "@/lib/util";
 import { Heading } from "@/components/ui";
-import { guardarCategoria, guardarTitulo, borrarCategoria, borrarTitulo, guardarNegocio } from "./actions";
+import { guardarCategoria, guardarTitulo, borrarCategoria, borrarTitulo, guardarNegocio, cambiarEstado } from "./actions";
 import { Borrar, Lote, Importar } from "./client";
 const input = (name: string, label: string, value?: string | number | null, required = false) =>
   <label className="grid gap-1 text-xs text-white/70">{label}<input name={name} defaultValue={value ?? ""} required={required} className="field" /></label>;
@@ -57,7 +57,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
       <form className="flex gap-2"><input type="hidden" name="tab" value="titulos" /><input name="q" defaultValue={q} placeholder="Buscar título..." className="field flex-1" /><button className="btn">Buscar</button></form>
       <div className="grid gap-2 xl:grid-cols-2">{titles.map((x) => <form key={x.id} className="panel flex items-center gap-3 p-2">
         <input type="hidden" name="id" value={x.id} />{thumb(x.imagen)}<p className="mr-auto text-sm">{x.nombre}<span className="block text-xs text-white/50">{path(cats, x.categoryId).join(" › ")}</span></p>
-        <Link href={`/admin?tab=titulos&edit=${x.id}`} className="text-sm text-violet-400">Editar</Link><Borrar action={borrarTitulo} />
+        <Link href={`/admin?tab=titulos&edit=${x.id}`} className="text-sm text-violet-400">Editar</Link><button formAction={cambiarEstado} title="Cambiar estado" className={`cursor-pointer rounded-full px-3 py-1 text-xs ${x.estado === "FINALIZADO" ? "bg-white/10" : "bg-emerald-600"}`}>{x.estado === "FINALIZADO" ? "Finalizado" : "En transmisión"}</button><Borrar action={borrarTitulo} />
       </form>)}</div>
     </>}
     {tab === "negocio" && <><Heading>Datos del negocio y Acerca de</Heading>
