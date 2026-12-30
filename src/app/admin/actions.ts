@@ -83,7 +83,18 @@ export async function guardarNegocio(f: FormData) {
   revalidatePath("/", "layout");
 }
 type J = { titulo?: string; clave?: string; tipo?: string; anio?: number | null; pais?: string[]; generos?: string[]; temas?: string[]; sinopsis?: string; estado?: string };
-const PLURAL: Record<string, string> = { "Serie": "Series", "Película": "Películas", "Miniserie": "Miniseries", "Documental": "Documentales", "Anime": "Animes", "Dibujos animados": "Animados", "Show": "Shows", "Video musical": "Videos musicales", "Concierto": "Conciertos" };
+const PLURAL: Record<string, string> = {
+  Serie: "Series",
+  Película: "Películas",
+  Miniserie: "Miniseries",
+  Documental: "Documentales",
+  Anime: "Animes",
+  "Dibujos animados": "Animados",
+  Show: "Shows",
+  "Video musical": "Videos musicales",
+  Concierto: "Conciertos",
+  Novela: "Novelas",
+};
 async function categoria(nombre: string, parentId: number | null = null) {
   const hit = (await db.category.findMany({ where: { parentId } })).find((c) => norm(c.nombre) === norm(nombre));
   return hit ?? db.category.create({ data: { nombre, parentId, slug: `${norm(nombre).replace(/\W+/g, "-")}-${crypto.randomUUID().slice(0, 8)}` } });
@@ -105,7 +116,7 @@ export async function importarJson(_: string, f: FormData) {
         ?? await db.title.findFirst({ where: { clave: null, nombre: { equals: nombre, mode: "insensitive" } } });
       let categoryId = old?.categoryId;
       if (!categoryId) {
-        const novela = generos.includes("Novela");
+        const novela = j.tipo === "Novela" || generos.includes("Novela");
         let cat = await categoria(novela ? "Novelas" : j.tipo ? PLURAL[j.tipo] ?? j.tipo : "Sin clasificar");
         if (novela && pais) cat = await categoria(`${pais}s`, cat.id);
         categoryId = cat.id;
@@ -130,5 +141,13 @@ export async function cambiarEstado(f: FormData) {
   const t = await db.title.findUniqueOrThrow({ where: { id: Number(f.get("id")) } });
   const estado = t.estado === "FINALIZADO" ? "EN_TRANSMISION" as const : "FINALIZADO" as const;
   await db.title.update({ where: { id: t.id }, data: { estado, busqueda: await indice({ ...t, estado }) } });
+  revalidatePath("/", "layout");
+}
+
+export async function vaciarImportados() {
+  await guard();
+  await db.title.deleteMany({
+    where: { imagen: null, banner: null, clave: { not: null } },
+  });
   revalidatePath("/", "layout");
 }
