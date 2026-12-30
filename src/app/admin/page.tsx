@@ -26,10 +26,22 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const titles = await db.title.findMany({ where: { busqueda: { contains: norm(q) } }, orderBy: { id: "desc" }, take: 60 });
   const stats = [["Categorías", cats.length], ["Títulos", await db.title.count()], ["En transmisión", await db.title.count({ where: { estado: "EN_TRANSMISION" } })], ["Sin foto", await db.title.count({ where: { imagen: null } })]];
   const select = (value?: number) => <label className="grid gap-1 text-xs text-white/70">Categoría<select name="categoryId" required defaultValue={value ?? ""} className="field"><option value="">Elige una</option>{opts}</select></label>;
-  const comunes = <>
-    {input("anio", "Año", t?.anio)}{input("pais", "País", t?.pais)}{input("idioma", "Idioma", t?.idioma)}{input("generos", "Géneros (separados por coma)", t?.generos.join(", "))}
-    <label className="grid gap-1 text-xs text-white/70">Estado<select name="estado" defaultValue={t?.estado ?? "FINALIZADO"} className="field"><option value="FINALIZADO">Finalizado</option><option value="EN_TRANSMISION">En transmisión</option></select></label>
-  </>;
+  const comunes = (
+    <>
+      {input("anio", "Año", t?.anio)}
+      {input("pais", "País", t?.pais)}
+      {input("idioma", "Idioma", t?.idioma)}
+      {input("generos", "Géneros (separados por coma)", t?.generos.join(", "))}
+      <label className="grid gap-1 text-xs text-white/70">
+        Estado
+        <select name="estado" defaultValue={t?.estado ?? ""} className="field">
+          <option value="">Ninguno</option>
+          <option value="FINALIZADO">Finalizado</option>
+          <option value="EN_TRANSMISION">En transmisión</option>
+        </select>
+      </label>
+    </>
+  );
   const neg = await getNegocio();
   const area = (name: string, label: string, value: string) => <label className="grid gap-1 text-xs text-white/70">{label}<textarea name={name} defaultValue={value} rows={4} className="field !rounded-2xl" /></label>;
   return (
@@ -188,9 +200,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                 <button
                   formAction={cambiarEstado}
                   title="Cambiar estado"
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs ${x.estado === "FINALIZADO" ? "bg-white/10" : "bg-emerald-600"}`}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-xs ${x.estado === "EN_TRANSMISION" ? "bg-emerald-600" : "bg-white/10"}`}
                 >
-                  {x.estado === "FINALIZADO" ? "Finalizado" : "En transmisión"}
+                  {x.estado === "FINALIZADO"
+                    ? "Finalizado"
+                    : x.estado === "EN_TRANSMISION"
+                      ? "En transmisión"
+                      : "Sin estado"}
                 </button>
                 <Borrar action={borrarTitulo} />
               </form>

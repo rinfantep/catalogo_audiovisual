@@ -15,10 +15,52 @@ async function upload(file: FormDataEntryValue | null) {
   if (!ext) throw new Error("Solo JPG, PNG o WebP");
   return (await put(`${crypto.randomUUID()}.${ext}`, file, { access: "public", contentType: file.type })).url;
 }
-type T = { nombre: string; categoryId: number; pais: string | null; idioma: string | null; anio: number | null; generos: string[]; estado: string; temas?: string[] };
+const CON_ESTADO = [
+  "Serie",
+  "Novela",
+  "Miniserie",
+  "Anime",
+  "Dibujos animados",
+  "Show",
+  "Reality",
+  "Concurso",
+  "Talk show",
+  "Humorístico",
+];
+const estadoDe = (v: unknown) =>
+  v === "EN_TRANSMISION"
+    ? ("EN_TRANSMISION" as const)
+    : v === "FINALIZADO"
+      ? ("FINALIZADO" as const)
+      : null;
+type T = {
+  nombre: string;
+  categoryId: number;
+  pais: string | null;
+  idioma: string | null;
+  anio: number | null;
+  generos: string[];
+  estado: string | null;
+  temas?: string[];
+};
 async function indice(t: T) {
   const cats = await db.category.findMany();
-  return norm([t.nombre, ...path(cats, t.categoryId), t.pais, t.idioma, t.anio, ...t.generos, ...(t.temas ?? []), t.estado === "FINALIZADO" ? "finalizado finalizada finalizados finalizadas" : "en transmision"].join(" "));
+  return norm(
+    [
+      t.nombre,
+      ...path(cats, t.categoryId),
+      t.pais,
+      t.idioma,
+      t.anio,
+      ...t.generos,
+      ...(t.temas ?? []),
+      t.estado === "FINALIZADO"
+        ? "finalizado finalizada finalizados finalizadas"
+        : t.estado === "EN_TRANSMISION"
+          ? "en transmision"
+          : "",
+    ].join(" "),
+  );
 }
 export async function guardarCategoria(f: FormData) {
   await guard();
@@ -54,10 +96,16 @@ export async function guardarTitulo(f: FormData) {
     }
   }
   const base = {
-    nombre: str(f, "nombre"), categoryId: Number(f.get("categoryId")), anio: Number(f.get("anio")) || null,
-    pais: str(f, "pais") || null, idioma: str(f, "idioma") || null,
-    generos: str(f, "generos").split(",").map((g) => g.trim()).filter(Boolean),
-    estado: str(f, "estado") === "EN_TRANSMISION" ? "EN_TRANSMISION" as const : "FINALIZADO" as const,
+    nombre: str(f, "nombre"),
+    categoryId: Number(f.get("categoryId")),
+    anio: Number(f.get("anio")) || null,
+    pais: str(f, "pais") || null,
+    idioma: str(f, "idioma") || null,
+    generos: str(f, "generos")
+      .split(",")
+      .map((g) => g.trim())
+      .filter(Boolean),
+    estado: estadoDe(str(f, "estado")),
   };
   const imagen = await upload(f.get("imagen")), banner = await upload(f.get("banner"));
   const temas = id ? (await db.title.findUnique({ where: { id } }))?.temas : [];
@@ -82,7 +130,18 @@ export async function guardarNegocio(f: FormData) {
   await db.negocio.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
   revalidatePath("/", "layout");
 }
-type J = { titulo?: string; clave?: string; tipo?: string; anio?: number | null; pais?: string[]; generos?: string[]; temas?: string[]; sinopsis?: string; estado?: string };
+type J = {
+  titulo?: string;
+  clave?: string;
+  tipo?: string;
+  anio?: number | null;
+  pais?: string[];
+  generos?: string[];
+  temas?: string[];
+  sinopsis?: string;
+  estado?: string;
+  claves_anteriores?: string[];
+};
 const PLURAL: Record<string, string> = {
   Serie: "Series",
   Película: "Películas",
@@ -112,9 +171,28 @@ export async function importarJson(_: string, f: FormData) {
       if (!nombre) continue;
       const generos = j.generos ?? [], temas = j.temas ?? [], pais = j.pais?.[0] ?? null;
       const clave = j.clave || null;
-      const old = (clave ? await db.title.findUnique({ where: { clave } }) : null)
-        ?? await db.title.findFirst({ where: { clave: null, nombre: { equals: nombre, mode: "insensitive" } } });
-      let categoryId = old?.categoryId;
+      const antes = j.claves_anteriores ?? [];
+      const old =
+        (clave
+          ? await db.title.findUnique({ where: { clave } })
+          : null) ??
+        (antes.length
+          ? await db.title.findFirst({ where: { clave: { in: antes } } })
+          : null) ??
+        (await db.title.findFirst({
+          where: {
+            clave: null,
+            nombre: { equals: nombre, mode: "insensitive" },
+          },
+        }));
+      // si cambió el tipo, también cambia de categoría
+      const tipoDe = (c: string) => c.split("|").pop();
+      const cambioTipo =
+        !!old?.clave &&
+        !!clave &&
+        !clave.startsWith("saga|") &&
+        tipoDe(old.clave) !== tipoDe(clave);
+      let categoryId = cambioTipo ? undefined : old?.categoryId;
       if (!categoryId) {
         const novela = j.tipo === "Novela" || generos.includes("Novela");
         let cat = await categoria(novela ? "Novelas" : j.tipo ? PLURAL[j.tipo] ?? j.tipo : "Sin clasificar");
@@ -123,10 +201,19 @@ export async function importarJson(_: string, f: FormData) {
       }
       // lo vacío del JSON no borra lo que ya tenías
       const t = {
-        nombre, categoryId, clave, pais: pais ?? old?.pais ?? null, idioma: old?.idioma ?? null,
-        anio: j.anio ?? old?.anio ?? null, sinopsis: j.sinopsis || old?.sinopsis || null,
-        generos: generos.length ? generos : old?.generos ?? [], temas: temas.length ? temas : old?.temas ?? [],
-        estado: j.estado === "EN_TRANSMISION" || j.estado === "FINALIZADO" ? j.estado : old?.estado ?? (f.get("estado") === "EN_TRANSMISION" ? "EN_TRANSMISION" as const : "FINALIZADO" as const),
+        nombre,
+        categoryId,
+        clave,
+        pais: pais ?? old?.pais ?? null,
+        idioma: old?.idioma ?? null,
+        anio: j.anio ?? old?.anio ?? null,
+        sinopsis: j.sinopsis || old?.sinopsis || null,
+        generos: generos.length ? generos : (old?.generos ?? []),
+        temas: temas.length ? temas : (old?.temas ?? []),
+        estado:
+          j.tipo && !CON_ESTADO.includes(j.tipo)
+            ? null
+            : (estadoDe(j.estado) ?? old?.estado ?? estadoDe(f.get("estado"))),
       };
       const data = { ...t, busqueda: await indice(t) };
       if (old) { await db.title.update({ where: { id: old.id }, data }); actualizados++; }
@@ -139,7 +226,12 @@ export async function importarJson(_: string, f: FormData) {
 export async function cambiarEstado(f: FormData) {
   await guard();
   const t = await db.title.findUniqueOrThrow({ where: { id: Number(f.get("id")) } });
-  const estado = t.estado === "FINALIZADO" ? "EN_TRANSMISION" as const : "FINALIZADO" as const;
+  const estado =
+    t.estado === null
+      ? ("FINALIZADO" as const)
+      : t.estado === "FINALIZADO"
+        ? ("EN_TRANSMISION" as const)
+        : null;
   await db.title.update({ where: { id: t.id }, data: { estado, busqueda: await indice({ ...t, estado }) } });
   revalidatePath("/", "layout");
 }

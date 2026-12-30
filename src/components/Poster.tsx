@@ -7,7 +7,17 @@ const ESTILOS = [
   ["show", "from-orange-600", Mic], ["music", "from-teal-600", Music], ["video", "from-pink-600", Music],
 ] as const;
 type Cat = { nombre: string; parent?: { nombre: string } | null };
-export type P = { id: number; nombre: string; imagen: string | null; sinopsis?: string | null; anio?: number | null; pais?: string | null; generos?: string[]; estado?: string; category?: Cat };
+export type P = {
+  id: number;
+  nombre: string;
+  imagen: string | null;
+  sinopsis?: string | null;
+  anio?: number | null;
+  pais?: string | null;
+  generos?: string[];
+  estado?: string | null;
+  category?: Cat;
+};
 export const leer = (): P[] => { try { return JSON.parse(localStorage.getItem("favs") ?? "[]"); } catch { return []; } };
 export function Poster({ t }: { t: P }) {
   const [fav, setFav] = useState(false);

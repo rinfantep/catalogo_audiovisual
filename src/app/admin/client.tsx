@@ -40,10 +40,29 @@ export function Lote({ children }: { children: React.ReactNode }) {
 }
 export function Importar() {
   const [msg, action, busy] = useActionState(importarJson, "");
-  return <form action={action} className="panel grid max-w-2xl gap-3">
-    <input type="file" name="json" accept=".json,application/json" required className="field" />
-    <label className="grid gap-1 text-xs text-white/70">Estado de los títulos nuevos<select name="estado" className="field"><option value="FINALIZADO">Finalizado</option><option value="EN_TRANSMISION">En transmisión</option></select></label>
-    <button disabled={busy} className="btn disabled:opacity-50">{busy ? "Importando..." : "Importar JSON"}</button>
-    <p role="status" className="text-sm">{msg}</p>
-  </form>;
+  return (
+    <form action={action} className="panel grid max-w-2xl gap-3">
+      <input
+        type="file"
+        name="json"
+        accept=".json,application/json"
+        required
+        className="field"
+      />
+      <label className="grid gap-1 text-xs text-white/70">
+        Estado para series y novelas nuevas
+        <select name="estado" defaultValue="" className="field">
+          <option value="">Ninguno</option>
+          <option value="FINALIZADO">Finalizado</option>
+          <option value="EN_TRANSMISION">En transmisión</option>
+        </select>
+      </label>
+      <button disabled={busy} className="btn disabled:opacity-50">
+        {busy ? "Importando..." : "Importar JSON"}
+      </button>
+      <p role="status" className="text-sm">
+        {msg}
+      </p>
+    </form>
+  );
 }

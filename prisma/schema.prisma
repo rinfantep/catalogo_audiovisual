@@ -29,7 +29,7 @@ model Title {
   generos    String[]
   temas      String[] @default([])
   clave      String?  @unique
-  estado     Estado   @default(FINALIZADO)
+  estado     Estado?
   imagen     String?
   banner     String?
   sinopsis   String?
